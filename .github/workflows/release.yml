@@ -1,0 +1,75 @@
+name: Build and release WinCE package
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wince-release
+  cancel-in-progress: false
+
+env:
+  VERSION: '0.7'
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Download pinned WinCE toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/wince-toolchain.tar.xz"
+          url='https://github.com/samusun343-ai/wince-toolchain/releases/download/v1.100.1-dev.3/wince-toolchain-1.100.1-dev-x86_64-unknown-linux-gnu.tar.xz'
+          curl --fail --location --retry 3 --output "$archive" "$url"
+          printf '%s  %s\n' 'aeb567a3f91c5ec5cd1b400ac3a0aceac475b13b4adad1f69a3b4100aa4db65a' "$archive" | sha256sum --check
+          mkdir -p "$RUNNER_TEMP/wince-toolchain"
+          tar -xJf "$archive" -C "$RUNNER_TEMP/wince-toolchain" --strip-components=1
+
+      - name: Cross-compile and validate package
+        shell: bash
+        run: |
+          set -euo pipefail
+          export WINCE_TOOLCHAIN="$RUNNER_TEMP/wince-toolchain"
+          sh build-llvm.sh
+          python3 scripts/package_release.py --version "$VERSION"
+          python3 -m zipfile -t "dist/JoviWinCE-$VERSION-wince-arm.zip"
+          python3 -c 'import pathlib, re; imports = re.findall(r"^  Name: (.+)$", pathlib.Path("build/imports.txt").read_text(), re.M); assert imports == ["COREDLL.dll"], imports'
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: JoviWinCE-${{ env.VERSION }}-wince-arm
+          path: |
+            dist/*.zip
+            dist/SHA256SUMS.txt
+            build/imports.txt
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish initial test release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="v$VERSION"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            printf 'Release %s already exists; leaving its assets unchanged.\n' "$tag"
+          else
+            gh release create "$tag" \
+              "dist/JoviWinCE-$VERSION-wince-arm.zip" dist/SHA256SUMS.txt \
+              --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+              --title "JoviWinCE $VERSION 测试版" --prerelease \
+              --notes-file "docs/发布说明-$VERSION.md"
+          fi
