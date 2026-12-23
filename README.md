@@ -1,17 +1,5 @@
 # JoviWinCE
 
-## 立即下载
-
-**[下载 JoviWinCE 0.7.4 一键整合包（Careasy 手机 APK + JoviWinCE 车机端）](https://github.com/irwinwu/JoviWinCE/releases/download/v0.7.4/JoviWinCE-0.7.4-All-In-One.zip)**
-
-整合包解压后即可直接使用：
-
-1. 手机安装 `Careasy-1.0.6.apk`，在 Careasy 首页选择“无线连接”。
-2. 将 `WinCE` 文件夹里的全部文件复制到车机同一目录，在车机上运行 `JoviWinCE.exe`。
-3. 先看包内的 `使用说明.txt`，按步骤连接手机热点和 Careasy。
-
-只下载车机端：[`JoviWinCE-0.7.4-wince-arm.zip`](https://github.com/irwinwu/JoviWinCE/releases/download/v0.7.4/JoviWinCE-0.7.4-wince-arm.zip)。也可以进入 [Releases 页面](https://github.com/irwinwu/JoviWinCE/releases/latest) 下载全部文件和 `SHA256SUMS.txt`。
-
 让兼容的 **ARM Windows CE 6.0 且拥有wifi连接功能的车机**通过手机热点接收 Careasy 无线模式输出的画面，并支持单指点击与拖动。
 <img width="4096" height="3072" alt="IMG_20261223_172637" src="https://github.com/user-attachments/assets/4ea7a302-0413-4201-94d1-c23ff3eab932" />
 手机运行 Careasy 和已能正常使用的 Jovi InCar，车机运行一个原生 JoviWinCE.exe。本项目调用 Careasy 的 `/careasy/*` 浏览器接口接收 JPEG、在车端解码缩放并回传触控，不依赖车机浏览器，也不修改车机系统分辨率。
@@ -58,6 +46,18 @@ JoviWinCE.exe 是单进程 WinCE 原生程序：主线程负责窗口、布局�
 
 本程序不提供 Wi-Fi 扫描、密码输入或自动关联功能。请先通过 365car 让车机连接手机热点；首次保存热点、更换热点或重启后网络丢失时，需要再次进入 365car 联网。音频沿用手机或原车蓝牙；本项目没有接管音频、通话和麦克风。请在停车状态下安装、配置和测试。
 
+## 立即下载
+
+**[下载 JoviWinCE 0.7.4 一键整合包（Careasy 手机 APK + JoviWinCE 车机端）](https://github.com/irwinwu/JoviWinCE/releases/download/v0.7.4/JoviWinCE-0.7.4-All-In-One.zip)**
+
+整合包解压后即可直接使用：
+
+1. 手机安装 `Careasy-1.0.6.apk`，在 Careasy 首页选择“无线连接”。
+2. 将 `WinCE` 文件夹里的全部文件复制到车机同一目录，在车机上运行 `JoviWinCE.exe`。
+3. 先看包内的 `使用说明.txt`，按步骤连接手机热点和 Careasy。
+
+只下载车机端：[`JoviWinCE-0.7.4-wince-arm.zip`](https://github.com/irwinwu/JoviWinCE/releases/download/v0.7.4/JoviWinCE-0.7.4-wince-arm.zip)。也可以进入 [Releases 页面](https://github.com/irwinwu/JoviWinCE/releases/latest) 下载全部文件和 `SHA256SUMS.txt`。
+
 ## 快速开始
 
 1. 手机打开蓝牙，车机手机蓝牙连上，手机再打开 Careasy，开启无线连接模式并确认手机显示的端口为 5678。先在手机检查 Jovi 画面与触控。手机端走到下图的第4步后，再打开热点。<img width="4050" height="1800" alt="IMG_20261223_175643" src="https://github.com/user-attachments/assets/55f9ee99-be62-4554-b3bb-1d9fd841426e" />
@@ -97,6 +97,9 @@ JoviWinCE.exe 是单进程 WinCE 原生程序：主线程负责窗口、布局�
 
 分享日志前自行检查并遮盖不希望公开的 IP、设备、网卡等信息。详见[完整说明](docs/使用说明.md)。
 
+## 如果能帮助到你的车机实现车载投屏互联，能请我喝一杯咖啡吗？
+<img width="652" height="888" alt="IMG_20261223_095743" src="https://github.com/user-attachments/assets/384f76f6-ae15-4aba-922e-041bee7502d3" />
+
 ## 开发和许可
 
 源码为 C，构建需要外部 WinCE 交叉工具链。推荐按[构建说明](docs/构建说明.md)使用 LLVM；CeGCC Makefile 作为未完成实编译验证的备用入口保留。
@@ -107,6 +110,6 @@ JoviWinCE.exe 是单进程 WinCE 原生程序：主线程负责窗口、布局�
 python3 scripts/package_release.py --version 0.7.4
 ~~~
 
-本项目是独立接收器，并非 vivo、Careasy、OpenAI 或 ZCarlink 的官方产品。JoviWinCE 仓库和仅车机端设备包不包含 Careasy APK、手机端反编译文件、原厂组件或认证材料；一键整合包原样附带 Careasy 官方发布的 `Careasy-1.0.6.apk`，手机端源码与许可边界见 [irwinwu/Careasy](https://github.com/irwinwu/Careasy)。兼容接口没有第三方稳定性承诺，应用升级可能造成不兼容。
+本项目是独立接收器，并非vivo或 ZCarlink 的官方产品。JoviWinCE 仓库和仅车机端设备包不包含 Careasy APK、手机端反编译文件、原厂组件或认证材料；一键整合包原样附带 Careasy 官方发布的 `Careasy-1.0.6.apk`，手机端源码与许可边界见 [irwinwu/Careasy](https://github.com/irwinwu/Careasy)。兼容接口没有第三方稳定性承诺，应用升级可能造成不兼容。
 
 原创源码采用 [MIT License](LICENSE)。JPEG 解码器来自 [EVOL-Z/ZCarlink](https://github.com/EVOL-Z/ZCarlink)，保留其 MIT 许可；构建链接的 compiler-rt 辅助代码使用 Apache-2.0 WITH LLVM-exception。详见 [THIRD_PARTY.md](THIRD_PARTY.md)，第三方文件保持各自许可。
