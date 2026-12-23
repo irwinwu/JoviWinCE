@@ -1,8 +1,10 @@
 # JoviWinCE
 
-让兼容的 **ARM Windows CE 6.0 车机**通过本地网络接收 CarMode 车机浏览器兼容模式的画面，并支持单指点击与拖动。
+让兼容的 **ARM Windows CE 6.0 车机**通过手机热点接收 CarMode 车机浏览器兼容模式的画面，并支持单指点击与拖动，实现无线carlife、carplay。
 
 手机运行已能正常使用的 CarMode 和 Jovi InCar，车机运行一个原生 JoviWinCE.exe。本项目接收 JPEG、在车端解码缩放并回传触控，不依赖车机浏览器，也不修改车机系统分辨率。
+<img width="4080" height="3072" alt="IMG_20261220_094932" src="https://github.com/user-attachments/assets/263212ac-6afe-4ce7-8b60-f92f6321981a" />
+
 
 **当前版本：0.7 测试版。** 0.6 已在已测设备验证出画和触控；0.7 将模式按钮移到初始操作栏，全屏只保留小角标用于返回设置。0.7 已通过本机检查和交叉编译，新增界面仍需实车验证。
 
@@ -41,11 +43,15 @@ GitHub 的“Download ZIP”是源代码包，需要编译后才能运行。首�
 
 ## 快速开始
 
-1. 让车机连上手机热点，退出其他投屏接收端。
-2. 手机打开 CarMode，选择车机浏览器输出并开启服务，按手机提示正常确认。先在手机检查画面与触控。
-3. 车机运行 JoviWinCE.exe，输入 CarMode 显示的地址。例如 192.168.43.1:8787；该示例不是固定服务器。只输入 IP 也会自动使用 8787。
-4. 点击“连接”，需要时再点“开始投屏”。同一会话不要同时连接其他浏览器或接收端。
-5. 初始模式按钮默认为“铺满”，点击可切到“等比”，再点“全屏”。操作栏中的预览始终等比显示。
+1. 让车机连上手机蓝牙，车机音源选蓝牙
+2. 手机打开 CarMode，选择车机浏览器模式输出并开启服务，按手机提示正常确认。先在手机检查画面与触控，先把Joviincar的界面在carmode的APP上出现。<img width="2430" height="1800" alt="IMG_20261223_124200" src="https://github.com/user-attachments/assets/2e1db47c-2682-4f61-ba11-91e309a2bb6b" />
+
+3. 手机开热点，车机连上手机热点，车机运行 JoviWinCE.exe，输入 CarMode 显示的地址。例如 192.168.43.1:8787；该示例不是固定服务器。只输入 IP 也会自动使用 8787。<img width="4080" height="3072" alt="IMG_20261219_183406" src="https://github.com/user-attachments/assets/e04a7f20-522f-4aca-ad49-88830923c041" />
+
+4. 车机屏幕点击“连接”，同一会话不要同时连接其他浏览器或接收端。<img width="4080" height="3072" alt="IMG_20261219_202631(1)" src="https://github.com/user-attachments/assets/46c38a0a-448e-408e-8708-37879d4b97f8" />
+
+5. 初始模式按钮默认为“铺满”，点击可切到“等比”，再点“全屏”。操作栏中的预览始终等比显示。<img width="4080" height="3072" alt="IMG_20261220_094932" src="https://github.com/user-attachments/assets/acad09b1-9687-4b3c-b65f-f90cf4f79ac1" />
+
 6. 全屏时轻点最右下角的小灰色“┘”角标返回操作栏。结束时点击“断开”或“退出”。
 
 当前已测车机推荐 **CarMode 自身的兼容 1280×720**。保持 Jovi 在已知触控正常的状态；曾观察到通过 Jovi 自身改分辨率后触控偏移，具体来源尚未确认。
