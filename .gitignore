@@ -16,6 +16,7 @@ __pycache__/
 /release/
 compile_commands.json
 *.exe
+!vendor/gsfinder/GSFinder.exe
 *.o
 *.obj
 *.a

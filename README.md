@@ -53,12 +53,13 @@ JoviWinCE.exe 是单进程 WinCE 原生程序：主线程负责窗口、布局�
 解压 `JoviWinCE-0.7.4-All-In-One.zip` 后进入 `JoviWinCE-0.7.4/` 文件夹，即可直接使用：
 
 1. 手机安装 `Careasy-1.0.6.apk`，在 Careasy 首页选择“无线连接”。
-2. 将 `JoviWinCE` 文件夹里的全部文件复制到车机同一目录，在车机上运行 `JoviWinCE.exe`。
-3. 先看包内的 `使用说明.txt`，按步骤连接手机热点和 Careasy。
+2. 将 `JoviWinCE` 文件夹里的全部文件复制到车机同一目录（包含 `JoviWinCE.exe`、`GSFinder.exe`、`image-edge.txt` 等），在车机上运行 `JoviWinCE.exe`。
+3. 如果车机无法直接打开程序目录，先运行同目录的 `GSFinder.exe`，用它找到并启动 `JoviWinCE.exe`。`GSFinder.exe` 是第三方 WinCE 文件管理器，仅作为浏览和启动辅助工具，不参与投屏链路。
+4. 先看包内的 `使用说明.txt`，按步骤连接手机热点和 Careasy。
 
 整合包内的车机端目录叫 `JoviWinCE/`；如果你同时下载了 Careasy 整合包，它的车机端目录叫 `Careasy/`，两者不要混放。
 
-只下载车机端：[`JoviWinCE-0.7.4-wince-arm.zip`](https://github.com/irwinwu/JoviWinCE/releases/download/v0.7.4/JoviWinCE-0.7.4-wince-arm.zip)。也可以进入 [Releases 页面](https://github.com/irwinwu/JoviWinCE/releases/latest) 下载全部文件和 `SHA256SUMS.txt`。
+只下载车机端：[`JoviWinCE-0.7.4-wince-arm.zip`](https://github.com/irwinwu/JoviWinCE/releases/download/v0.7.4/JoviWinCE-0.7.4-wince-arm.zip)（同样附带 `GSFinder.exe`）。也可以进入 [Releases 页面](https://github.com/irwinwu/JoviWinCE/releases/latest) 下载全部文件和 `SHA256SUMS.txt`。
 
 ## 快速开始
 

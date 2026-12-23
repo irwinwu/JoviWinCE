@@ -14,6 +14,7 @@ from pathlib import Path, PurePosixPath
 ZIP_TIMESTAMP = (2026, 12, 23, 0, 0, 0)
 CAREASY_APK_VERSION = "1.0.6"
 CAREASY_APK_SHA256 = "ef9a205b32c81676e6c7d2467d25fae79a8d05c51afef89feef3617487510cca"
+GSFINDER_SHA256 = "de949822f8a8c5503b013581a0d593584502b6e4e474e5387822dad12a6940f6"
 
 
 def digest(data: bytes) -> str:
@@ -56,6 +57,23 @@ def validate_apk(data: bytes, label: str) -> None:
         raise ValueError(f"{label}: invalid APK ZIP: {error}") from error
 
 
+def validate_gsfinder(data: bytes, label: str) -> None:
+    if digest(data) != GSFINDER_SHA256:
+        raise ValueError(f"{label}: unexpected GSFinder.exe SHA-256")
+    if len(data) < 256 or data[:2] != b"MZ":
+        raise ValueError(f"{label}: missing MZ header")
+    header = struct.unpack_from("<I", data, 60)[0]
+    if header + 96 > len(data) or data[header : header + 4] != b"PE\0\0":
+        raise ValueError(f"{label}: invalid PE signature")
+    machine = struct.unpack_from("<H", data, header + 4)[0]
+    optional = header + 24
+    magic = struct.unpack_from("<H", data, optional)[0]
+    major = struct.unpack_from("<H", data, optional + 48)[0]
+    subsystem = struct.unpack_from("<H", data, optional + 68)[0]
+    if (machine, magic, subsystem) != (0x1C2, 0x10B, 9) or major < 5:
+        raise ValueError(f"{label}: expected ARM/Thumb Windows CE GUI executable")
+
+
 def manifest(files: dict[str, bytes]) -> bytes:
     return "".join(f"{digest(files[name])}  {name}\n" for name in sorted(files)).encode("utf-8")
 
@@ -93,12 +111,18 @@ def build_bundle(
     apk_data = apk.read_bytes()
     validate_apk(apk_data, apk.name)
     wince_files = load_wince_zip(wince_zip, version)
+    gsfinder = (root / "vendor/gsfinder/GSFinder.exe").read_bytes()
+    validate_gsfinder(gsfinder, "GSFinder.exe")
+    gsfinder_notice = (root / "vendor/gsfinder/NOTICE.txt").read_bytes()
 
     bundle_name = f"JoviWinCE-{version}"
     files: dict[str, bytes] = {}
     files[f"{bundle_name}/Careasy-{apk_version}.apk"] = apk_data
     for name, payload in wince_files.items():
         files[f"{bundle_name}/JoviWinCE/{name}"] = payload
+    files[f"{bundle_name}/JoviWinCE/GSFinder.exe"] = gsfinder
+    files[f"{bundle_name}/JoviWinCE/licenses/GSFinder-NOTICE.txt"] = gsfinder_notice
+    files[f"{bundle_name}/licenses/GSFinder-NOTICE.txt"] = gsfinder_notice
     files[f"{bundle_name}/使用说明.txt"] = (root / "docs/快速开始.txt").read_bytes()
     files[f"{bundle_name}/README.md"] = (root / "README.md").read_bytes()
     files[f"{bundle_name}/CHANGELOG.md"] = (root / "CHANGELOG.md").read_bytes()
