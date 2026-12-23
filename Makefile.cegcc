@@ -3,9 +3,9 @@ CC := $(CROSS)gcc
 STRIP := $(CROSS)strip
 OBJDUMP := $(CROSS)objdump
 TARGET := build/JoviWinCE.exe
-SOURCES := src/main.c src/wince_http.c src/carmode_address.c src/carmode_client.c src/network_probe.c src/image_scale.c src/display_layout.c vendor/zcarlink/ce_jpeg.c
+SOURCES := src/main.c src/wince_http.c src/carmode_address.c src/carmode_client.c src/network_probe.c src/wince_wifi.c src/image_scale.c src/display_layout.c vendor/zcarlink/ce_jpeg.c
 OBJECTS := $(patsubst %.c,build/%.o,$(SOURCES))
-CFLAGS := -O2 -Wall -Wextra -std=gnu99 -Iinclude -Ivendor/zcarlink -D_WIN32_WCE=0x0600 -DUNICODE -D_UNICODE -DARMV4I -ffunction-sections -fdata-sections
+CFLAGS := -O2 -Wall -Wextra -std=gnu99 -Iinclude -Ivendor/zcarlink -D_WIN32_WCE=0x0600 -DUNICODE -D_UNICODE -DARMV4I -DJOVI_PROBE_IPHLPAPI -ffunction-sections -fdata-sections
 LDFLAGS := -mwindows -Wl,--gc-sections
 
 all: $(TARGET)

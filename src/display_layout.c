@@ -336,7 +336,7 @@ unsigned display_auto_image_edge(int width, int height)
     uint64_t scaled;
     if (width <= 0 || height <= 0) return 960;
     edge = (uint64_t)(unsigned int)(width > height ? width : height);
-    scaled = (edge * 8 + 4) / 5;
+    scaled = (edge * 6 + 4) / 5;
     if (scaled <= 960) return 960;
     if (scaled <= 1280) return 1280;
     return 1600;

@@ -2,19 +2,42 @@
 ._*
 __pycache__/
 *.pyc
+
+# Build and release artifacts
 /build/
 /dist/
 /release/
-/JoviWinCE*/
 *.exe
+*.o
+*.obj
+*.a
+*.lib
+*.dll
+*.sys
+*.drv
 *.zip
+
+# Local runtime files and logs
 *.log
 phone-ip.txt
 image-edge.txt
 network-*.txt
+
+# Local backups and reference material
 backup-*/
+/JoviWinCE*/
+365car/
+
+# Mobile packages and secrets
 *.apk
+*.apk.*
 .env
 .env.*
 *.pem
 *.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+id_rsa*
+*.ppk

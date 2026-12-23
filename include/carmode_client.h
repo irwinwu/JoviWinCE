@@ -96,6 +96,11 @@ typedef struct {
     uint64_t next_frame_ms;
     uint64_t touch_sequence;
     unsigned retry_delay_ms;
+    int reconnect_pending;
+    int resuming;
+    unsigned reconnect_delay_ms;
+    unsigned reconnect_conflicts;
+    uint64_t reconnect_at_ms;
     char client_id[65];
     char view_id[65];
     char token[CM_TOKEN_CAPACITY];

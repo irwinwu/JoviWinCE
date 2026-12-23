@@ -371,6 +371,8 @@ static int cm_block(cm_client *client, int result, const char *message)
     cm_invalidate(client);
     client->connected = 0;
     client->source_fresh = 0;
+    client->reconnect_pending = 0;
+    client->resuming = 0;
     client->state = result == CM_ACCESS_DENIED ? CM_BLOCKED : CM_ERROR;
     cm_zero(client->token, sizeof(client->token));
     cm_zero(client->json_buffer, sizeof(client->json_buffer));
@@ -391,6 +393,33 @@ static int cm_retry(cm_client *client, uint64_t now_ms)
     return CM_NETWORK_ERROR;
 }
 
+static int cm_schedule_reconnect(cm_client *client, uint64_t now_ms)
+{
+    if (!client->reconnect_delay_ms) client->reconnect_delay_ms = 500;
+    else if (client->reconnect_delay_ms < 8000) {
+        client->reconnect_delay_ms *= 2;
+        if (client->reconnect_delay_ms > 8000) client->reconnect_delay_ms = 8000;
+    }
+    cm_invalidate(client);
+    client->connected = 0;
+    client->source_fresh = 0;
+    client->state = CM_WAITING;
+    client->reconnect_pending = 1;
+    client->reconnect_at_ms = now_ms + client->reconnect_delay_ms;
+    cm_zero(client->token, sizeof(client->token));
+    cm_zero(client->json_buffer, sizeof(client->json_buffer));
+    cm_message(client, "CarMode session changed; waiting to reclaim the receiver.");
+    return CM_NETWORK_ERROR;
+}
+
+static int cm_is_active_session_path(const char *path)
+{
+    return strcmp(path, "/compat/state") == 0 ||
+           strcmp(path, "/compat/open") == 0 ||
+           strcmp(path, "/compat/touch") == 0 ||
+           strncmp(path, "/compat/frame?", 14) == 0;
+}
+
 static int cm_exchange(cm_client *client, const char *method, const char *path,
                        const char *json, unsigned char *buffer, size_t capacity,
                        cm_http_response *response, uint64_t now_ms)
@@ -408,7 +437,13 @@ static int cm_exchange(cm_client *client, const char *method, const char *path,
     if (result != 0) return cm_retry(client, now_ms);
     if (response->length > capacity) return cm_block(client, CM_PROTOCOL_ERROR, "Response exceeds the configured buffer.");
     if (response->status == 401 || response->status == 403) return cm_block(client, CM_ACCESS_DENIED, "Access ended. Reconnect explicitly from the receiver.");
-    if (response->status == 423 || response->status == 409) return cm_block(client, CM_ACCESS_DENIED, "Another receiver or session is active; no takeover attempted.");
+    if (response->status == 423 || response->status == 409) {
+        if (cm_is_active_session_path(path)) {
+            client->reconnect_conflicts = 0;
+            return cm_schedule_reconnect(client, now_ms);
+        }
+        return cm_block(client, CM_ACCESS_DENIED, "Another receiver or session is active; no takeover attempted.");
+    }
     if (response->status == 429 || response->status >= 500) return cm_retry(client, now_ms);
     if (response->status != 200 && response->status != 204) return cm_block(client, CM_PROTOCOL_ERROR, "Phone rejected the compatible receiver request.");
     client->retry_delay_ms = 0;
@@ -532,6 +567,7 @@ static int cm_poll(cm_client *client, uint64_t now_ms)
     int image_open;
     int image_ready;
     int displayed = client->visible && cm_is_presented(client, now_ms);
+    int was_resuming = client->resuming;
     int result;
     cm_view_body(&writer, client);
     cm_put(&writer, client->visible ? ",\"visible\":true" : ",\"visible\":false");
@@ -550,7 +586,10 @@ static int cm_poll(cm_client *client, uint64_t now_ms)
     image_open = cm_read_boolean(client->json_buffer, response.length, "imageOpen", 0, &valid);
     image_ready = cm_read_boolean(client->json_buffer, response.length, "imageReady", 0, &valid);
     if (!valid) return cm_block(client, CM_PROTOCOL_ERROR, "Invalid receiver state flags.");
-    if (client->run_known && client->run != run) return cm_block(client, CM_ACCESS_DENIED, "Phone session changed. Reconnect explicitly.");
+    if (client->run_known && client->run != run) {
+        client->reconnect_conflicts = 0;
+        return cm_schedule_reconnect(client, now_ms);
+    }
     client->run = run;
     client->run_known = 1;
     if (!client->epoch_known || client->epoch != epoch) {
@@ -564,9 +603,10 @@ static int cm_poll(cm_client *client, uint64_t now_ms)
     if (strcmp(phase, "ready") != 0 || !fresh) {
         if (client->image_open || client->presented_frame || client->finger_down) cm_invalidate(client);
         client->state = CM_WAITING;
+        client->resuming = 0;
         cm_message(client, strcmp(phase, "idle") == 0 ? "Press Start to request the phone car interface." :
                    strcmp(phase, "failed") == 0 ? "Phone source failed. Check the phone, then press Start." : "Waiting for the phone car interface.");
-        return CM_NO_CHANGE;
+        return was_resuming ? CM_OK : CM_NO_CHANGE;
     }
     if (!cm_read_integer(client->json_buffer, response.length, "width", &width) || width < 1 || width > 16384 ||
         !cm_read_integer(client->json_buffer, response.length, "height", &height) || height < 1 || height > 16384) {
@@ -581,14 +621,16 @@ static int cm_poll(cm_client *client, uint64_t now_ms)
     if (cm_lookup(client->json_buffer, response.length, "imageError", &value) == 1 && value.kind == '"' && value.length > 2) {
         cm_invalidate(client);
         client->state = CM_ERROR;
+        client->resuming = 0;
         cm_message(client, "The phone JPEG output is unavailable; inspect the phone.");
-        return CM_NO_CHANGE;
+        return was_resuming ? CM_OK : CM_NO_CHANGE;
     }
     client->image_open = image_open;
     client->tick_valid = displayed && client->visible && image_open && image_ready &&
                          cm_read_integer(client->json_buffer, response.length, "tick", &tick) && tick >= 0;
     if (client->tick_valid) client->tick = tick;
     client->state = CM_READY;
+    client->resuming = 0;
     cm_message(client, "Receiving the phone car interface.");
     return CM_OK;
 }
@@ -619,7 +661,36 @@ int cm_client_step(cm_client *client, uint64_t now_ms)
     cm_writer writer;
     cm_http_response response;
     int result;
-    if (!client || !client->connected) return CM_NO_CHANGE;
+    if (!client) return CM_NO_CHANGE;
+    if (client->reconnect_pending) {
+        if (now_ms < client->reconnect_at_ms) return CM_NO_CHANGE;
+        client->reconnect_pending = 0;
+        result = cm_client_connect(client, now_ms);
+        if (result != CM_OK) {
+            if (result == CM_NETWORK_ERROR) return cm_schedule_reconnect(client, now_ms);
+            if (result == CM_ACCESS_DENIED &&
+                (client->last_http_status == 409 || client->last_http_status == 423) &&
+                ++client->reconnect_conflicts <= 4) {
+                return cm_schedule_reconnect(client, now_ms);
+            }
+            return result;
+        }
+        result = cm_client_start(client, now_ms);
+        if (result != CM_OK) {
+            if (result == CM_NETWORK_ERROR) return cm_schedule_reconnect(client, now_ms);
+            if (result == CM_ACCESS_DENIED &&
+                (client->last_http_status == 409 || client->last_http_status == 423) &&
+                ++client->reconnect_conflicts <= 4) {
+                return cm_schedule_reconnect(client, now_ms);
+            }
+            return result;
+        }
+        client->reconnect_delay_ms = 0;
+        client->reconnect_conflicts = 0;
+        client->resuming = 1;
+        return CM_OK;
+    }
+    if (!client->connected) return CM_NO_CHANGE;
     if (client->presented_frame && !cm_is_presented(client, now_ms)) {
         cm_invalidate(client);
         client->next_state_ms = 0;
@@ -763,6 +834,11 @@ int cm_client_disconnect(cm_client *client)
     cm_zero(client->json_buffer, sizeof(client->json_buffer));
     client->connected = 0;
     client->source_fresh = 0;
+    client->reconnect_pending = 0;
+    client->resuming = 0;
+    client->reconnect_delay_ms = 0;
+    client->reconnect_conflicts = 0;
+    client->reconnect_at_ms = 0;
     client->state = CM_DISCONNECTED;
     cm_message(client, "Disconnected.");
     return result;

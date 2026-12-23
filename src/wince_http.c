@@ -16,6 +16,9 @@ typedef BOOL (WINAPI *internet_read_fn)(internet_handle, LPVOID, DWORD, LPDWORD)
 typedef BOOL (WINAPI *internet_option_fn)(internet_handle, DWORD, LPVOID, DWORD);
 typedef BOOL (WINAPI *internet_close_fn)(internet_handle);
 
+#define INTERNET_FLAG_KEEP_CONNECTION 0x00400000UL
+#define INTERNET_FLAG_EXISTING_CONNECT 0x20000000UL
+
 struct wince_http {
     HMODULE library;
     internet_open_fn open;
@@ -27,6 +30,7 @@ struct wince_http {
     internet_option_fn option;
     internet_close_fn close;
     internet_handle session;
+    internet_handle connection;
     WCHAR host[32];
     WORD port;
     char host_text[16];
@@ -109,7 +113,7 @@ static void request_log(wince_http *client, const char *method, const char *cate
     DWORD tick = GetTickCount();
     int length;
     if (client->log_file == INVALID_HANDLE_VALUE || !client->log_file) return;
-    length = sprintf(line, "build=0.7 tick=%lu elapsed_ms=%lu request=%u method=%s category=%s target=%s:%u stage=%s error=%lu http=%lu bytes=%lu request_bytes=%lu request_http=%s content_length=%ld\r\n",
+    length = sprintf(line, "build=0.7.2 tick=%lu elapsed_ms=%lu request=%u method=%s category=%s target=%s:%u stage=%s error=%lu http=%lu bytes=%lu request_bytes=%lu request_http=%s content_length=%ld\r\n",
                      (unsigned long)tick, (unsigned long)(tick - client->request_started), client->request_serial,
                      method, category, client->host_text, (unsigned)client->port, stage,
                      (unsigned long)error, (unsigned long)status, (unsigned long)bytes,
@@ -204,7 +208,7 @@ wince_http *wince_http_open(const char *host, unsigned port)
         http_failure(client, "GetProcAddress", "系统缺少必要的WinINet接口", 127);
         return client;
     }
-    client->session = client->open(L"Jovi-WinCE/0.7", 1, NULL, NULL, 0);
+    client->session = client->open(L"Jovi-WinCE/0.7.2", 1, NULL, NULL, 0);
     if (!client->session) {
         http_failure(client, "InternetOpen", "创建本地HTTP会话失败", GetLastError());
         return client;
@@ -243,7 +247,8 @@ int wince_http_request(void *context, const cm_http_request *request,
     DWORD started;
     const char *category;
     const char *method_text;
-    DWORD flags = 0x80000000UL | 0x04000000UL | 0x00200000UL | 0x00040000UL | 0x00000200UL;
+    DWORD flags = 0x80000000UL | 0x04000000UL | 0x00200000UL | 0x00040000UL |
+                  0x00000200UL | INTERNET_FLAG_KEEP_CONNECTION | INTERNET_FLAG_EXISTING_CONNECT;
     size_t total = 0;
     unsigned char extra;
     int result = -1;
@@ -268,6 +273,7 @@ int wince_http_request(void *context, const cm_http_request *request,
     category = request_category(request->path);
     method_text = !strcmp(request->method, "GET") ? "GET" : "POST";
     ++client->request_serial;
+    request_log(client, method_text, category, "begin", 0, 0, 0);
     headers[0] = 0;
     if (!append_header(headers, 1400, "X-CarMode-Compat: 1\r\nCache-Control: no-store\r\n")) {
         http_failure(client, "Headers", "请求头超过长度限制", 122);
@@ -295,7 +301,10 @@ int wince_http_request(void *context, const cm_http_request *request,
             goto cleanup;
         }
     }
-    connection = client->connect(client->session, client->host, client->port, NULL, NULL, 3, 0, 0);
+    if (!client->connection) {
+        client->connection = client->connect(client->session, client->host, client->port, NULL, NULL, 3, 0, 0);
+    }
+    connection = client->connection;
     if (!connection) {
         http_failure(client, "InternetConnect", "连接手机失败，请核对IP和热点", GetLastError());
         goto cleanup;
@@ -358,7 +367,10 @@ cleanup:
     memset(headers, 0, sizeof(headers));
     memset(token, 0, sizeof(token));
     if (operation) client->close(operation);
-    if (connection) client->close(connection);
+    if (result != 0 && client->connection) {
+        client->close(client->connection);
+        client->connection = NULL;
+    }
     return result;
 }
 
@@ -371,6 +383,7 @@ void wince_http_close(wince_http *client)
 {
     if (!client) return;
     if (client->log_file != INVALID_HANDLE_VALUE && client->log_file) CloseHandle(client->log_file);
+    if (client->connection && client->close) client->close(client->connection);
     if (client->session && client->close) client->close(client->session);
     if (client->library) FreeLibrary(client->library);
     memset(client, 0, sizeof(*client));

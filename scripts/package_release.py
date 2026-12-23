@@ -68,7 +68,7 @@ def package(version, executable, output_directory):
 def main():
     root = Path(__file__).resolve().parents[1]
     parser = argparse.ArgumentParser(description='Package the allowlisted WinCE receiver files')
-    parser.add_argument('--version', default='0.7')
+    parser.add_argument('--version', default='0.7.2')
     parser.add_argument('--exe', type=Path, default=root / 'build/JoviWinCE.exe')
     parser.add_argument('--output', type=Path, default=root / 'dist')
     arguments = parser.parse_args()

@@ -27,7 +27,7 @@ fi
     -fno-exceptions -fno-unwind-tables -fno-asynchronous-unwind-tables \
     -ffunction-sections -fdata-sections \
     src/startup.c src/main.c src/wince_http.c src/carmode_address.c src/carmode_client.c \
-    src/network_probe.c src/image_scale.c src/display_layout.c vendor/zcarlink/ce_jpeg.c \
+    src/network_probe.c src/wince_wifi.c src/image_scale.c src/display_layout.c vendor/zcarlink/ce_jpeg.c \
     -nostdlib -L"$sysroot/w32api/lib" -lcoredll \
     build/ce-builtins.a \
     -Wl,/entry:WinMainCRTStartup,/subsystem:windowsce,--gc-sections \
