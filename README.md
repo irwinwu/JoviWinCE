@@ -50,11 +50,13 @@ JoviWinCE.exe 是单进程 WinCE 原生程序：主线程负责窗口、布局�
 
 **[下载 JoviWinCE 0.7.4 一键整合包（Careasy 手机 APK + JoviWinCE 车机端）](https://github.com/irwinwu/JoviWinCE/releases/download/v0.7.4/JoviWinCE-0.7.4-All-In-One.zip)**
 
-整合包解压后即可直接使用：
+解压 `JoviWinCE-0.7.4-All-In-One.zip` 后进入 `JoviWinCE-0.7.4/` 文件夹，即可直接使用：
 
 1. 手机安装 `Careasy-1.0.6.apk`，在 Careasy 首页选择“无线连接”。
-2. 将 `WinCE` 文件夹里的全部文件复制到车机同一目录，在车机上运行 `JoviWinCE.exe`。
+2. 将 `JoviWinCE` 文件夹里的全部文件复制到车机同一目录，在车机上运行 `JoviWinCE.exe`。
 3. 先看包内的 `使用说明.txt`，按步骤连接手机热点和 Careasy。
+
+整合包内的车机端目录叫 `JoviWinCE/`；如果你同时下载了 Careasy 整合包，它的车机端目录叫 `Careasy/`，两者不要混放。
 
 只下载车机端：[`JoviWinCE-0.7.4-wince-arm.zip`](https://github.com/irwinwu/JoviWinCE/releases/download/v0.7.4/JoviWinCE-0.7.4-wince-arm.zip)。也可以进入 [Releases 页面](https://github.com/irwinwu/JoviWinCE/releases/latest) 下载全部文件和 `SHA256SUMS.txt`。
 

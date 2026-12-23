@@ -98,7 +98,7 @@ def build_bundle(
     files: dict[str, bytes] = {}
     files[f"{bundle_name}/Careasy-{apk_version}.apk"] = apk_data
     for name, payload in wince_files.items():
-        files[f"{bundle_name}/WinCE/{name}"] = payload
+        files[f"{bundle_name}/JoviWinCE/{name}"] = payload
     files[f"{bundle_name}/使用说明.txt"] = (root / "docs/快速开始.txt").read_bytes()
     files[f"{bundle_name}/README.md"] = (root / "README.md").read_bytes()
     files[f"{bundle_name}/CHANGELOG.md"] = (root / "CHANGELOG.md").read_bytes()
