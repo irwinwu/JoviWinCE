@@ -47,29 +47,54 @@ jobs:
           python3 -m zipfile -t "dist/JoviWinCE-$VERSION-wince-arm.zip"
           python3 -c 'import pathlib, re; imports = re.findall(r"^  Name: (.+)$", pathlib.Path("build/imports.txt").read_text(), re.M); assert imports == ["COREDLL.dll"], imports'
 
+      - name: Build all-in-one release bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk="dist/Careasy-1.0.6.apk"
+          curl --fail --location --retry 3 --output "$apk" \
+            'https://github.com/irwinwu/Careasy/releases/download/v1.0.6/Careasy-1.0.6.apk'
+          printf '%s  %s\n' \
+            'ef9a205b32c81676e6c7d2467d25fae79a8d05c51afef89feef3617487510cca' "$apk" \
+            | sha256sum --check
+          python3 scripts/package_all_in_one.py \
+            --version "$VERSION" \
+            --apk "$apk" \
+            --wince-zip "dist/JoviWinCE-$VERSION-wince-arm.zip"
+          python3 -m zipfile -t "release/JoviWinCE-$VERSION-All-In-One.zip"
+
       - uses: actions/upload-artifact@v4
         with:
           name: JoviWinCE-${{ env.VERSION }}-wince-arm
           path: |
             dist/*.zip
-            dist/SHA256SUMS.txt
+            release/*
             build/imports.txt
           if-no-files-found: error
           retention-days: 30
 
-      - name: Publish initial test release
+      - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
           tag="v$VERSION"
+          assets=(
+            "release/JoviWinCE-$VERSION-All-In-One.zip"
+            "release/JoviWinCE-$VERSION-wince-arm.zip"
+            "release/Careasy-1.0.6.apk"
+            "release/SHA256SUMS.txt"
+          )
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
-            printf 'Release %s already exists; leaving its assets unchanged.\n' "$tag"
+            gh release edit "$tag" --repo "$GITHUB_REPOSITORY" \
+              --title "JoviWinCE $VERSION" \
+              --prerelease=false \
+              --notes-file "docs/发布说明-$VERSION.md"
+            gh release upload "$tag" "${assets[@]}" --repo "$GITHUB_REPOSITORY" --clobber
           else
-            gh release create "$tag" \
-              "dist/JoviWinCE-$VERSION-wince-arm.zip" dist/SHA256SUMS.txt \
+            gh release create "$tag" "${assets[@]}" \
               --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-              --title "JoviWinCE $VERSION 测试版" --prerelease \
+              --title "JoviWinCE $VERSION" \
               --notes-file "docs/发布说明-$VERSION.md"
           fi

@@ -14,4 +14,4 @@ The LLVM build uses samusun343-ai/wince-toolchain v1.100.1-dev.3 and compiler-rt
 
 The device package retains these texts as licenses/Compiler-RT.txt and licenses/Compiler-RT-CREDITS.txt.
 
-Careasy and vivo components are external applications. Their source code, APKs and authentication material are not included in this project or its device package.
+Careasy and vivo components are external applications. The JoviWinCE source tree and WinCE-only device package do not include Careasy source, APK or authentication material. The all-in-one release bundle redistributes the separately published `Careasy-1.0.6.apk` unchanged; Careasy's source, license texts and third-party notices are available at https://github.com/irwinwu/Careasy and are also included under `licenses/Careasy-*` in that bundle.

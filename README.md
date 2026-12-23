@@ -1,14 +1,26 @@
 # JoviWinCE
 
+## 立即下载
+
+**[下载 JoviWinCE 0.7.4 一键整合包（Careasy 手机 APK + JoviWinCE 车机端）](https://github.com/irwinwu/JoviWinCE/releases/download/v0.7.4/JoviWinCE-0.7.4-All-In-One.zip)**
+
+整合包解压后即可直接使用：
+
+1. 手机安装 `Careasy-1.0.6.apk`，在 Careasy 首页选择“无线连接”。
+2. 将 `WinCE` 文件夹里的全部文件复制到车机同一目录，在车机上运行 `JoviWinCE.exe`。
+3. 先看包内的 `使用说明.txt`，按步骤连接手机热点和 Careasy。
+
+只下载车机端：[`JoviWinCE-0.7.4-wince-arm.zip`](https://github.com/irwinwu/JoviWinCE/releases/download/v0.7.4/JoviWinCE-0.7.4-wince-arm.zip)。也可以进入 [Releases 页面](https://github.com/irwinwu/JoviWinCE/releases/latest) 下载全部文件和 `SHA256SUMS.txt`。
+
 让兼容的 **ARM Windows CE 6.0 且拥有wifi连接功能的车机**通过手机热点接收 Careasy 无线模式输出的画面，并支持单指点击与拖动。
 <img width="4096" height="3072" alt="IMG_20261223_172637" src="https://github.com/user-attachments/assets/4ea7a302-0413-4201-94d1-c23ff3eab932" />
 手机运行 Careasy 和已能正常使用的 Jovi InCar，车机运行一个原生 JoviWinCE.exe。本项目调用 Careasy 的 `/careasy/*` 浏览器接口接收 JPEG、在车端解码缩放并回传触控，不依赖车机浏览器，也不修改车机系统分辨率。
 
-**当前开发版本：0.7.4 测试版，基于 0.7.3。** 默认对接 Careasy 浏览器模式地址 `10.244.244.149:5678`，只接受 Careasy 默认端口 5678。接入成功后自动全屏并铺满，800×480 车机默认请求 960 档图像。参考设备组合（vivo X200 Pro / Android 17 与一台 800×480 ARM Windows CE 6.0 车机）已通过 Careasy 有线、无线连接实车测试；该结论不外推到其他 ROM、车型或使用场景。
+**当前正式版本：0.7.4，基于 0.7.3。** 默认对接 Careasy 浏览器模式地址 `10.244.244.149:5678`，只接受 Careasy 默认端口 5678。接入成功后自动全屏并铺满，800×480 车机默认请求 960 档图像。参考设备组合（vivo X200 Pro / Android 17 与一台 800×480 ARM Windows CE 6.0 车机）已通过 Careasy 有线、无线连接实车测试；该结论不外推到其他 ROM、车型或使用场景。
 
 ## 下载和文档
 
-- [下载已发布设备包](https://github.com/irwinwu/JoviWinCE/releases)：选择对应版本的 JoviWinCE 设备 ZIP，完整解压到可写的 SD 卡或 U 盘。0.7.4 为当前开发版本。
+- [下载一键整合包](https://github.com/irwinwu/JoviWinCE/releases/download/v0.7.4/JoviWinCE-0.7.4-All-In-One.zip)（含 Careasy 手机 APK 与 JoviWinCE 车机端）；或只下载[车机端设备包](https://github.com/irwinwu/JoviWinCE/releases/download/v0.7.4/JoviWinCE-0.7.4-wince-arm.zip)。完整解压到可写的 SD 卡或 U 盘。0.7.4 为当前版本。
 - [详细使用说明](docs/使用说明.md)：联网、连接、显示设置、日志及排查步骤。
 - [架构与原理](docs/架构与原理.md)：模块划分、线程协作、协议状态机、解码缩放与窗口策略。
 - [构建说明](docs/构建说明.md)：开发者编译和生成设备包的方法。
@@ -95,6 +107,6 @@ JoviWinCE.exe 是单进程 WinCE 原生程序：主线程负责窗口、布局�
 python3 scripts/package_release.py --version 0.7.4
 ~~~
 
-本项目是独立接收器，并非 vivo、Careasy、OpenAI 或 ZCarlink 的官方产品。用户需另行取得并正常使用手机软件；仓库和设备包不包含 Careasy APK、手机端反编译文件、原厂组件或认证材料。兼容接口没有第三方稳定性承诺，应用升级可能造成不兼容。
+本项目是独立接收器，并非 vivo、Careasy、OpenAI 或 ZCarlink 的官方产品。JoviWinCE 仓库和仅车机端设备包不包含 Careasy APK、手机端反编译文件、原厂组件或认证材料；一键整合包原样附带 Careasy 官方发布的 `Careasy-1.0.6.apk`，手机端源码与许可边界见 [irwinwu/Careasy](https://github.com/irwinwu/Careasy)。兼容接口没有第三方稳定性承诺，应用升级可能造成不兼容。
 
 原创源码采用 [MIT License](LICENSE)。JPEG 解码器来自 [EVOL-Z/ZCarlink](https://github.com/EVOL-Z/ZCarlink)，保留其 MIT 许可；构建链接的 compiler-rt 辅助代码使用 Apache-2.0 WITH LLVM-exception。详见 [THIRD_PARTY.md](THIRD_PARTY.md)，第三方文件保持各自许可。
