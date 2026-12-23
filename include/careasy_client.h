@@ -1,5 +1,5 @@
-#ifndef CARMODE_CLIENT_H
-#define CARMODE_CLIENT_H
+#ifndef CAREASY_CLIENT_H
+#define CAREASY_CLIENT_H
 
 #include <stddef.h>
 #include <stdint.h>
@@ -9,6 +9,7 @@
 #define CM_COORD_SCALE 1000000
 #define CM_TOKEN_CAPACITY 1024
 #define CM_PRESENTED_HISTORY 32
+#define CAREASY_API_PREFIX "/careasy/"
 
 typedef struct {
     const char *method;

@@ -1,7 +1,8 @@
-#ifndef CARMODE_ADDRESS_H
-#define CARMODE_ADDRESS_H
+#ifndef CAREASY_ADDRESS_H
+#define CAREASY_ADDRESS_H
 
 #define CM_ADDRESS_INPUT_CAPACITY 64
+#define CAREASY_DEFAULT_PORT 5678
 
 typedef struct {
     char host[16];

@@ -94,8 +94,8 @@ static int network_label(const WCHAR *name) {
 static void report_libraries(probe_writer *writer) {
     static const WCHAR *libraries[] = {
         L"ws2.dll", L"ws2_32.dll", L"iphlpapi.dll", L"wzcsapi.dll",
-        L"WifiAssistant.dll", L"DriverAPI.dll",
-        L"wzcsvc.dll", L"ndis.dll", L"ndisuio.dll", L"netui.dll", L"wininet.dll"
+        L"DriverAPI.dll", L"wzcsvc.dll", L"ndis.dll", L"ndisuio.dll",
+        L"netui.dll", L"wininet.dll"
     };
     unsigned index;
     report_text(writer, "System DLL files (presence does not prove an API or driver works):\r\n");
@@ -310,7 +310,7 @@ int network_probe_report(char *buffer, unsigned capacity) {
     writer.used = 0;
     writer.truncated = 0;
     buffer[0] = 0;
-    report_text(&writer, "Jovi WinCE 0.7.2 read-only network report\r\nUptime milliseconds=");
+    report_text(&writer, "Jovi WinCE 0.7.4 read-only network report\r\nUptime milliseconds=");
     report_number(&writer, GetTickCount());
     report_text(&writer, "\r\nNo wireless profiles, passwords, keys or complete registry exports are collected.\r\n\r\n");
     report_libraries(&writer);

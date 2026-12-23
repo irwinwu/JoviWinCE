@@ -1,12 +1,20 @@
 .DS_Store
 ._*
+Thumbs.db
 __pycache__/
 *.pyc
+*.tmp
+*.bak
+*.swp
+*~
+.vscode/
+.idea/
 
 # Build and release artifacts
 /build/
 /dist/
 /release/
+compile_commands.json
 *.exe
 *.o
 *.obj
@@ -16,6 +24,9 @@ __pycache__/
 *.sys
 *.drv
 *.zip
+*.pdb
+*.dmp
+*.mdmp
 
 # Local runtime files and logs
 *.log
@@ -40,4 +51,8 @@ backup-*/
 *.jks
 *.keystore
 id_rsa*
+id_ed25519*
 *.ppk
+*.p8
+*.kdbx
+.netrc

@@ -14,4 +14,4 @@ The LLVM build uses samusun343-ai/wince-toolchain v1.100.1-dev.3 and compiler-rt
 
 The device package retains these texts as licenses/Compiler-RT.txt and licenses/Compiler-RT-CREDITS.txt.
 
-CarMode and vivo components are external applications. Their source code, APKs and authentication material are not included in this project or its device package.
+Careasy and vivo components are external applications. Their source code, APKs and authentication material are not included in this project or its device package.

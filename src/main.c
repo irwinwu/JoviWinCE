@@ -5,11 +5,10 @@
 #include <string.h>
 #include <wchar.h>
 #include <stdarg.h>
-#include "carmode_client.h"
-#include "carmode_address.h"
+#include "careasy_client.h"
+#include "careasy_address.h"
 #include "wince_http.h"
 #include "network_probe.h"
-#include "wince_wifi.h"
 #include "ce_jpeg.h"
 #include "image_scale.h"
 #include "display_layout.h"
@@ -37,7 +36,7 @@ extern int _vsnprintf(char *buffer, size_t capacity, const char *format, va_list
 #define RENDER_LOG_SAMPLE_MS 2000
 
 typedef enum {
-    EVENT_CONNECT, EVENT_START, EVENT_DISCONNECT, EVENT_TOUCH, EVENT_VISIBLE, EVENT_PROBE
+    EVENT_CONNECT, EVENT_START, EVENT_DISCONNECT, EVENT_TOUCH, EVENT_PROBE
 } event_kind;
 
 typedef struct {
@@ -125,6 +124,13 @@ static void status_text(const char *message)
         lstrcpynW(wide, L"连接状态已更新，请检查手机。", 256);
     }
     status_wide(wide);
+}
+
+static void keep_window_topmost(HWND window)
+{
+    if (window) {
+        SetWindowPos(window, HWND_TOPMOST, 0, 0, app.width, app.height, SWP_SHOWWINDOW);
+    }
 }
 
 static int make_path(WCHAR *output, const WCHAR *name)
@@ -252,7 +258,7 @@ static void load_address(void)
     DWORD received = 0;
     HANDLE file;
     unsigned position;
-    SetWindowTextW(app.address, L"10.244.244.149:8787");
+    SetWindowTextW(app.address, L"10.244.244.149:5678");
     if (!make_path(path, L"phone-ip.txt")) return;
     file = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, NULL);
     if (file == INVALID_HANDLE_VALUE) return;
@@ -450,7 +456,7 @@ static int publish_frame(const cm_frame *frame, unsigned connection_serial, uint
                     (unsigned long)(scale_finished_tick - scale_started_tick),
                     (unsigned long)(publish_tick - receive_started_tick));
     }
-    if (notify_ready) status_wide(L"已接入CarMode，正在接收原厂车联画面。");
+    if (notify_ready) status_wide(L"已接入Careasy，正在接收原厂车联画面。");
     PostMessageW(app.window, MESSAGE_FRAME, 0, 0);
     return 1;
 }
@@ -479,19 +485,19 @@ static void export_probe(void)
 static void sync_client_message(cm_client *client, wince_http *http, int result)
 {
     WCHAR message[256];
-    if (client->reconnect_pending || client->resuming) status_wide(L"手机会话中断，正在自动重新连接CarMode并恢复投屏。");
+    if (client->reconnect_pending || client->resuming) status_wide(L"手机会话中断，正在自动重新连接Careasy并恢复投屏。");
     else if (result == CM_NETWORK_ERROR && *wince_http_error(http)) status_text(wince_http_error(http));
-    else if (client->last_http_status == 401 || client->last_http_status == 403) status_wide(L"手机已结束或拒绝接入，请检查CarMode后重新连接。");
+    else if (client->last_http_status == 401 || client->last_http_status == 403) status_wide(L"手机已结束或拒绝接入，请检查Careasy后重新连接。");
     else if (client->last_http_status == 409 || client->last_http_status == 423) status_wide(L"已有其他接收端，请先在手机正常断开其他接收端。");
     else if (result == CM_PROTOCOL_ERROR && client->last_http_status >= 400) {
         wsprintfW(message, L"手机拒绝请求（HTTP %d），请保留connection.log供分析。", client->last_http_status);
         status_wide(message);
     }
     else if (result == CM_PROTOCOL_ERROR) status_wide(L"手机响应内容不兼容，请保留connection.log供分析。");
-    else if (client->state == CM_READY) status_wide(L"已接入CarMode，正在接收原厂车联画面。");
+    else if (client->state == CM_READY) status_wide(L"已接入Careasy，正在接收原厂车联画面。");
     else if (client->state == CM_WAITING) status_wide(L"已接入手机；请点开始投屏，并在手机完成原厂确认。");
-    else if (client->state == CM_BLOCKED) status_wide(L"手机接收会话已改变，请检查CarMode后重新连接。");
-    else if (client->state == CM_ERROR) status_wide(L"手机兼容画面尚不可用，请检查CarMode并保留连接日志。");
+    else if (client->state == CM_BLOCKED) status_wide(L"手机接收会话已改变，请检查Careasy后重新连接。");
+    else if (client->state == CM_ERROR) status_wide(L"手机兼容画面尚不可用，请检查Careasy并保留连接日志。");
     else if (*client->message) status_text(client->message);
     if (!client->connected || client->state != CM_READY || !client->source_fresh) clear_frame("client_not_ready");
 }
@@ -562,21 +568,11 @@ static DWORD WINAPI receiver_worker(LPVOID unused)
             } else if (event.kind == EVENT_CONNECT) {
                 char identifier[65];
                 WCHAR log_path[MAX_PATH];
-                DWORD wifi_error = ERROR_SUCCESS;
-                int wifi_result;
                 connection_serial = event.connection_serial;
                 if (client->connected) cm_client_disconnect(client);
                 cm_client_clear(client);
                 wince_http_close(http);
-                status_wide(L"正在等待车机已保存的手机热点联网...");
-                wifi_result = wince_wifi_prepare(app.stop, event.host, 15000, &wifi_error);
-                if (wifi_result != WINCE_WIFI_READY) {
-                    if (wifi_result == WINCE_WIFI_CANCELLED) continue;
-                    status_wide(L"车机暂未连上手机热点；请确认热点已开启，必要时用365car联网，并检查wifi.log和网络诊断。");
-                    export_probe();
-                    continue;
-                }
-                http = wince_http_open(event.host, 8787);
+                http = wince_http_open(event.host, CAREASY_DEFAULT_PORT);
                 if (http && make_path(log_path, L"connection.log")) wince_http_set_log(http, log_path);
                 clear_frame("connect");
                 if (!http || *wince_http_error(http)) {
@@ -596,9 +592,6 @@ static DWORD WINAPI receiver_worker(LPVOID unused)
             } else if (event.kind == EVENT_START && client->connected) {
                 result = cm_client_start(client, now_ms);
                 sync_client_message(client, http, result);
-            } else if (event.kind == EVENT_VISIBLE && client->connected) {
-                cm_client_set_visible(client, event.x_units, now_ms);
-                if (!event.x_units) clear_frame("hidden");
             } else if (event.kind == EVENT_TOUCH && client->connected) {
                 result = cm_client_touch(client, event.action, event.x_units, event.y_units,
                                          event.generation, event.frame_id, now_ms);
@@ -922,7 +915,7 @@ static void connect_clicked(void)
         input[position] = (char)wide[position];
     }
     if (position != length || !cm_address_parse(input, &address)) {
-        status_wide(L"地址格式不对：支持IP、IP:8787或http://IP:8787/。");
+        status_wide(L"地址格式不对：支持IP、IP:5678或http://IP:5678/。");
         return;
     }
     memcpy(event.host, address.host, strlen(address.host) + 1);
@@ -938,7 +931,7 @@ static void connect_clicked(void)
     event.connection_serial = app.connection_serial + 1;
     LeaveCriticalSection(&app.lock);
     if (queue_event(&event)) {
-        wsprintfW(message, L"正在连接 %s；只填IP时自动使用8787端口。", normalized);
+        wsprintfW(message, L"正在连接 %s；只填IP时自动使用5678端口。", normalized);
         status_wide(message);
     }
     else status_wide(L"操作队列正忙，请稍后重试。");
@@ -1053,13 +1046,12 @@ static LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LP
         cancel_gesture();
         return 0;
     case WM_ACTIVATE:
-        app.visible = LOWORD(wparam) != WA_INACTIVE;
-        event.kind = EVENT_VISIBLE;
-        event.x_units = app.visible;
-        queue_event(&event);
-        if (!app.visible) {
+        if (LOWORD(wparam) == WA_INACTIVE) {
             cancel_corner();
             cancel_gesture();
+        } else {
+            keep_window_topmost(window);
+            InvalidateRect(window, NULL, FALSE);
         }
         return 0;
     case WM_CLOSE:
@@ -1135,7 +1127,7 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE previous, LPWSTR command_line, 
     app.image_edge = load_image_edge(app.width, app.height);
     render_logf("config image_edge=%u toolbar_height=%d controls=%dx%d fullscreen_mode=stretch\r\n",
                 app.image_edge, app.layout.toolbar_height, app.width, app.height);
-    wsprintfW(app.status, L"0.7.2测试版（%d×%d）：输入手机IP或IP:8787；接入后自动全屏铺满。", app.width, app.height);
+    wsprintfW(app.status, L"0.7.4测试版（%d×%d）：输入手机IP或IP:5678；接入后自动全屏铺满。", app.width, app.height);
     app.wake = CreateEventW(NULL, FALSE, FALSE, NULL);
     app.stop = CreateEventW(NULL, TRUE, FALSE, NULL);
     memset(&window_class, 0, sizeof(window_class));
@@ -1144,7 +1136,7 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE previous, LPWSTR command_line, 
     window_class.lpszClassName = L"JoviWinCEReceiver";
     window_class.hbrBackground = (HBRUSH)GetStockObject(BLACK_BRUSH);
     if (!app.wake || !app.stop || !RegisterClassW(&window_class)) goto failed;
-    window = CreateWindowW(window_class.lpszClassName, L"Jovi WinCE 0.7.2", WS_POPUP | WS_CLIPCHILDREN,
+    window = CreateWindowW(window_class.lpszClassName, L"Jovi WinCE 0.7.4", WS_POPUP | WS_CLIPCHILDREN,
                             0, 0, app.width, app.height, NULL, NULL, instance, NULL);
     if (!window) goto failed;
     if (!GetClientRect(window, &client_bounds) ||
@@ -1159,7 +1151,7 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE previous, LPWSTR command_line, 
     app.image_edge = load_image_edge(app.width, app.height);
     render_logf("client_size width=%d height=%d image_edge=%u toolbar_height=%d\r\n",
                 app.width, app.height, app.image_edge, app.layout.toolbar_height);
-    wsprintfW(app.status, L"0.7.2测试版（%d×%d）：输入手机IP或IP:8787；接入后自动全屏铺满。", app.width, app.height);
+    wsprintfW(app.status, L"0.7.4测试版（%d×%d）：输入手机IP或IP:5678；接入后自动全屏铺满。", app.width, app.height);
     memset(&font, 0, sizeof(font));
     font.lfHeight = -app.layout.font_height;
     font.lfCharSet = DEFAULT_CHARSET;
@@ -1197,6 +1189,7 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE previous, LPWSTR command_line, 
     }
     ShowWindow(window, show);
     UpdateWindow(window);
+    keep_window_topmost(window);
     while (GetMessageW(&message, NULL, 0, 0) > 0) {
         TranslateMessage(&message);
         DispatchMessageW(&message);

@@ -1,7 +1,7 @@
 #ifndef WINCE_HTTP_H
 #define WINCE_HTTP_H
 
-#include "carmode_client.h"
+#include "careasy_client.h"
 
 typedef struct wince_http wince_http;
 

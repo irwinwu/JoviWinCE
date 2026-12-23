@@ -4,7 +4,7 @@
 #include <wchar.h>
 #include <stdio.h>
 #include "wince_http.h"
-#include "carmode_address.h"
+#include "careasy_address.h"
 
 typedef void *internet_handle;
 typedef internet_handle (WINAPI *internet_open_fn)(LPCWSTR, DWORD, LPCWSTR, LPCWSTR, DWORD);
@@ -96,8 +96,8 @@ static const char *request_category(const char *path)
 {
     static const char *categories[] = {"claim", "state", "start", "open", "touch", "disconnect", "frame"};
     unsigned index;
-    if (!path || strncmp(path, "/compat/", 8)) return "invalid";
-    path += 8;
+    if (!path || strncmp(path, CAREASY_API_PREFIX, sizeof(CAREASY_API_PREFIX) - 1)) return "invalid";
+    path += sizeof(CAREASY_API_PREFIX) - 1;
     for (index = 0; index < sizeof(categories) / sizeof(categories[0]); ++index) {
         size_t length = strlen(categories[index]);
         if (!strncmp(path, categories[index], length) && (!path[length] || path[length] == '?')) return categories[index];
@@ -113,7 +113,7 @@ static void request_log(wince_http *client, const char *method, const char *cate
     DWORD tick = GetTickCount();
     int length;
     if (client->log_file == INVALID_HANDLE_VALUE || !client->log_file) return;
-    length = sprintf(line, "build=0.7.2 tick=%lu elapsed_ms=%lu request=%u method=%s category=%s target=%s:%u stage=%s error=%lu http=%lu bytes=%lu request_bytes=%lu request_http=%s content_length=%ld\r\n",
+    length = sprintf(line, "build=0.7.4 tick=%lu elapsed_ms=%lu request=%u method=%s category=%s target=%s:%u stage=%s error=%lu http=%lu bytes=%lu request_bytes=%lu request_http=%s content_length=%ld\r\n",
                      (unsigned long)tick, (unsigned long)(tick - client->request_started), client->request_serial,
                      method, category, client->host_text, (unsigned)client->port, stage,
                      (unsigned long)error, (unsigned long)status, (unsigned long)bytes,
@@ -176,7 +176,7 @@ wince_http *wince_http_open(const char *host, unsigned port)
 {
     wince_http *client;
     DWORD timeout;
-    if (!wince_http_valid_host(host) || port != 8787) return NULL;
+    if (!wince_http_valid_host(host) || port != CAREASY_DEFAULT_PORT) return NULL;
     client = (wince_http *)calloc(1, sizeof(*client));
     if (!client) return NULL;
     client->log_file = INVALID_HANDLE_VALUE;
@@ -208,7 +208,7 @@ wince_http *wince_http_open(const char *host, unsigned port)
         http_failure(client, "GetProcAddress", "系统缺少必要的WinINet接口", 127);
         return client;
     }
-    client->session = client->open(L"Jovi-WinCE/0.7.2", 1, NULL, NULL, 0);
+    client->session = client->open(L"Jovi-WinCE/0.7.4", 1, NULL, NULL, 0);
     if (!client->session) {
         http_failure(client, "InternetOpen", "创建本地HTTP会话失败", GetLastError());
         return client;
@@ -264,7 +264,7 @@ int wince_http_request(void *context, const cm_http_request *request,
     client->request_length = -1;
     memcpy(client->request_version, "unknown", 8);
     if (!request->method || (strcmp(request->method, "GET") && strcmp(request->method, "POST")) ||
-        !request->path || strncmp(request->path, "/compat/", 8) ||
+        !request->path || strncmp(request->path, CAREASY_API_PREFIX, sizeof(CAREASY_API_PREFIX) - 1) ||
         !ascii_wide(method, 8, request->method) || !ascii_wide(path, 512, request->path)) {
         http_failure(client, "Validate", "本地媒体请求格式无效", 87);
         request_log(client, "-", "invalid", "Validate", 87, 0, 0);
@@ -275,7 +275,7 @@ int wince_http_request(void *context, const cm_http_request *request,
     ++client->request_serial;
     request_log(client, method_text, category, "begin", 0, 0, 0);
     headers[0] = 0;
-    if (!append_header(headers, 1400, "X-CarMode-Compat: 1\r\nCache-Control: no-store\r\n")) {
+    if (!append_header(headers, 1400, "X-Careasy-Compat: 1\r\nCache-Control: no-store\r\n")) {
         http_failure(client, "Headers", "请求头超过长度限制", 122);
         goto cleanup;
     }

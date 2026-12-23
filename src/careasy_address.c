@@ -1,4 +1,4 @@
-#include "carmode_address.h"
+#include "careasy_address.h"
 #include <string.h>
 
 static int address_space(unsigned char value)
@@ -52,9 +52,14 @@ int cm_address_parse(const char *input, cm_address *output)
     }
     if (!octets[0] || octets[0] == 127 || octets[0] >= 224) return 0;
     if (position < end && *position == ':') {
+        unsigned port = 0;
+        unsigned digits = 0;
         ++position;
-        if (end - position < 4 || memcmp(position, "8787", 4)) return 0;
-        position += 4;
+        while (position < end && *position >= '0' && *position <= '9') {
+            if (++digits > 5) return 0;
+            port = port * 10 + (unsigned)(*position++ - '0');
+        }
+        if (!digits || port != CAREASY_DEFAULT_PORT) return 0;
     }
     if (position < end && *position == '/') ++position;
     if (position != end) return 0;
@@ -66,8 +71,8 @@ int cm_address_parse(const char *input, cm_address *output)
     }
     *target = 0;
     memcpy(parsed.text, parsed.host, (size_t)(target - parsed.host));
-    memcpy(parsed.text + (target - parsed.host), ":8787", 6);
-    parsed.port = 8787;
+    memcpy(parsed.text + (target - parsed.host), ":5678", 6);
+    parsed.port = CAREASY_DEFAULT_PORT;
     *output = parsed;
     return 1;
 }

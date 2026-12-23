@@ -1,4 +1,4 @@
-#include "carmode_client.h"
+#include "careasy_client.h"
 #include <string.h>
 #include <limits.h>
 
@@ -408,16 +408,16 @@ static int cm_schedule_reconnect(cm_client *client, uint64_t now_ms)
     client->reconnect_at_ms = now_ms + client->reconnect_delay_ms;
     cm_zero(client->token, sizeof(client->token));
     cm_zero(client->json_buffer, sizeof(client->json_buffer));
-    cm_message(client, "CarMode session changed; waiting to reclaim the receiver.");
+    cm_message(client, "Careasy session changed; waiting to reclaim the receiver.");
     return CM_NETWORK_ERROR;
 }
 
 static int cm_is_active_session_path(const char *path)
 {
-    return strcmp(path, "/compat/state") == 0 ||
-           strcmp(path, "/compat/open") == 0 ||
-           strcmp(path, "/compat/touch") == 0 ||
-           strncmp(path, "/compat/frame?", 14) == 0;
+    return strcmp(path, CAREASY_API_PREFIX "state") == 0 ||
+           strcmp(path, CAREASY_API_PREFIX "open") == 0 ||
+           strcmp(path, CAREASY_API_PREFIX "touch") == 0 ||
+           strncmp(path, CAREASY_API_PREFIX "frame?", sizeof(CAREASY_API_PREFIX "frame?") - 1) == 0;
 }
 
 static int cm_exchange(cm_client *client, const char *method, const char *path,
@@ -445,7 +445,7 @@ static int cm_exchange(cm_client *client, const char *method, const char *path,
         return cm_block(client, CM_ACCESS_DENIED, "Another receiver or session is active; no takeover attempted.");
     }
     if (response->status == 429 || response->status >= 500) return cm_retry(client, now_ms);
-    if (response->status != 200 && response->status != 204) return cm_block(client, CM_PROTOCOL_ERROR, "Phone rejected the compatible receiver request.");
+    if (response->status != 200 && response->status != 204) return cm_block(client, CM_PROTOCOL_ERROR, "Phone rejected the Careasy receiver request.");
     client->retry_delay_ms = 0;
     return CM_OK;
 }
@@ -512,7 +512,7 @@ int cm_client_connect(cm_client *client, uint64_t now_ms)
     cm_put(&writer, client->view_id);
     cm_put(&writer, "\"}");
     if (writer.failed) return CM_INVALID_ARGUMENT;
-    result = cm_exchange(client, "POST", "/compat/claim", body, client->json_buffer,
+    result = cm_exchange(client, "POST", CAREASY_API_PREFIX "claim", body, client->json_buffer,
                          sizeof(client->json_buffer), &response, now_ms);
     if (result != CM_OK) return result;
     if (response.status != 200 || cm_lookup(client->json_buffer, response.length, "token", &value) != 1 ||
@@ -535,7 +535,7 @@ int cm_client_start(cm_client *client, uint64_t now_ms)
     cm_http_response response;
     int result;
     if (!client || !client->connected) return CM_INVALID_ARGUMENT;
-    result = cm_exchange(client, "POST", "/compat/start", "{}", client->json_buffer,
+    result = cm_exchange(client, "POST", CAREASY_API_PREFIX "start", "{}", client->json_buffer,
                          sizeof(client->json_buffer), &response, now_ms);
     if (result != CM_OK) return result;
     if (response.status != 200) return cm_block(client, CM_PROTOCOL_ERROR, "Phone did not accept the start request.");
@@ -574,13 +574,13 @@ static int cm_poll(cm_client *client, uint64_t now_ms)
     cm_put(&writer, displayed ? ",\"displayed\":true" : ",\"displayed\":false");
     cm_put(&writer, client->finger_down && displayed ? ",\"holding\":true}" : ",\"holding\":false}");
     if (writer.failed) return cm_block(client, CM_PROTOCOL_ERROR, "Receiver state request is too large.");
-    result = cm_exchange(client, "POST", "/compat/state", body, client->json_buffer,
+    result = cm_exchange(client, "POST", CAREASY_API_PREFIX "state", body, client->json_buffer,
                          sizeof(client->json_buffer), &response, now_ms);
     if (result != CM_OK) return result;
     if (response.status != 200 || !cm_read_integer(client->json_buffer, response.length, "run", &run) || run < 0 ||
         !cm_read_integer(client->json_buffer, response.length, "epoch", &epoch) || epoch < 0 ||
         cm_lookup(client->json_buffer, response.length, "phase", &value) != 1 || !cm_ascii_string(value, phase, sizeof(phase))) {
-        return cm_block(client, CM_PROTOCOL_ERROR, "Invalid compatible receiver state.");
+        return cm_block(client, CM_PROTOCOL_ERROR, "Invalid Careasy receiver state.");
     }
     fresh = cm_read_boolean(client->json_buffer, response.length, "sourceFresh", 0, &valid);
     image_open = cm_read_boolean(client->json_buffer, response.length, "imageOpen", 0, &valid);
@@ -646,10 +646,10 @@ static int cm_open_images(cm_client *client, uint64_t now_ms)
     cm_put_unsigned(&writer, client->image_edge);
     cm_put(&writer, "}");
     if (writer.failed) return cm_block(client, CM_PROTOCOL_ERROR, "Image request is too large.");
-    result = cm_exchange(client, "POST", "/compat/open", body, client->json_buffer,
+    result = cm_exchange(client, "POST", CAREASY_API_PREFIX "open", body, client->json_buffer,
                          sizeof(client->json_buffer), &response, now_ms);
     if (result != CM_OK) return result;
-    if (response.status != 200) return cm_block(client, CM_PROTOCOL_ERROR, "Phone did not open compatible images.");
+    if (response.status != 200) return cm_block(client, CM_PROTOCOL_ERROR, "Phone did not open Careasy images.");
     client->image_open = 1;
     client->next_frame_ms = now_ms;
     return CM_OK;
@@ -707,7 +707,7 @@ int cm_client_step(cm_client *client, uint64_t now_ms)
     if (now_ms < client->next_frame_ms) return CM_NO_CHANGE;
     if (client->frame_counter == UINT64_MAX) return cm_block(client, CM_PROTOCOL_ERROR, "Frame counter exhausted; restart the receiver.");
     writer = cm_writer_begin(path, sizeof(path));
-    cm_put(&writer, "/compat/frame?epoch=");
+    cm_put(&writer, CAREASY_API_PREFIX "frame?epoch=");
     cm_put_signed(&writer, client->epoch);
     cm_put(&writer, "&n=");
     cm_put_unsigned(&writer, now_ms);
@@ -785,7 +785,7 @@ int cm_client_touch(cm_client *client, cm_touch_action action, int x_units, int 
     else cm_put_coordinate(&writer, y_units);
     cm_put(&writer, "}");
     if (writer.failed) return cm_block(client, CM_PROTOCOL_ERROR, "Touch request is too large.");
-    result = cm_exchange(client, "POST", "/compat/touch", body, client->json_buffer,
+    result = cm_exchange(client, "POST", CAREASY_API_PREFIX "touch", body, client->json_buffer,
                          sizeof(client->json_buffer), &response, now_ms);
     if (result != CM_OK) return result;
     accepted = response.status == 200 && cm_read_boolean(client->json_buffer, response.length, "accepted", 0, &valid);
@@ -826,7 +826,7 @@ int cm_client_disconnect(cm_client *client)
     int result = CM_OK;
     if (!client || !client->request) return CM_INVALID_ARGUMENT;
     if (client->connected && client->token[0]) {
-        result = cm_exchange(client, "POST", "/compat/disconnect", "{}", client->json_buffer,
+        result = cm_exchange(client, "POST", CAREASY_API_PREFIX "disconnect", "{}", client->json_buffer,
                              sizeof(client->json_buffer), &response, 0);
     }
     cm_invalidate(client);

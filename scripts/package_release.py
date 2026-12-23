@@ -32,6 +32,7 @@ def package(version, executable, output_directory):
     files = {
         'JoviWinCE.exe': data,
         'docs/使用说明.md': (root / 'docs/使用说明.md').read_bytes(),
+        'docs/架构与原理.md': (root / 'docs/架构与原理.md').read_bytes(),
         'docs/构建说明.md': (root / 'docs/构建说明.md').read_bytes(),
         'docs/验证范围.md': (root / 'docs/验证范围.md').read_bytes(),
         'README.md': (root / 'README.md').read_bytes(),
@@ -68,7 +69,7 @@ def package(version, executable, output_directory):
 def main():
     root = Path(__file__).resolve().parents[1]
     parser = argparse.ArgumentParser(description='Package the allowlisted WinCE receiver files')
-    parser.add_argument('--version', default='0.7.2')
+    parser.add_argument('--version', default='0.7.4')
     parser.add_argument('--exe', type=Path, default=root / 'build/JoviWinCE.exe')
     parser.add_argument('--output', type=Path, default=root / 'dist')
     arguments = parser.parse_args()
