@@ -52,7 +52,8 @@ jobs:
         run: |
           set -euo pipefail
           apk="dist/Careasy-1.0.6.apk"
-          curl --fail --location --retry 3 --output "$apk" \
+          curl --fail --location --retry 5 --retry-all-errors --retry-delay 3 \
+            --output "$apk" \
             'https://github.com/irwinwu/Careasy/releases/download/v1.0.6/Careasy-1.0.6.apk'
           printf '%s  %s\n' \
             'ef9a205b32c81676e6c7d2467d25fae79a8d05c51afef89feef3617487510cca' "$apk" \
