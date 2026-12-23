@@ -1,14 +1,16 @@
 # JoviWinCE
 
-让兼容的 **ARM Windows CE 6.0 车机**通过本地网络接收 CarMode 车机浏览器兼容模式的画面，并支持单指点击与拖动。
+让兼容的 **ARM Windows CE 6.0 车机**通过手机热点接收 CarMode 车机浏览器兼容模式的画面，并支持单指点击与拖动，实现无线carlife、carplay。
 
 手机运行已能正常使用的 CarMode 和 Jovi InCar，车机运行一个原生 JoviWinCE.exe。本项目接收 JPEG、在车端解码缩放并回传触控，不依赖车机浏览器，也不修改车机系统分辨率。
+<img width="4080" height="3072" alt="IMG_20261220_094932" src="https://github.com/user-attachments/assets/263212ac-6afe-4ce7-8b60-f92f6321981a" />
 
-**当前开发版本：0.7.2 测试版，基于0.7.1。** 接入 CarMode 并成功收到首帧后，自动全屏并铺满；WinINet 在会话内复用连接，800×480 车机默认请求 960 档图像，降低长时间卡住和画面拖顿的风险。需要实车验证。
+
+**当前版本：0.7.2 测试版。** 接入 CarMode 并成功收到首帧后，自动全屏并铺满；WinINet 在会话内复用连接，800×480 车机默认请求 960 档图像，降低长时间卡住和画面拖顿的风险。
 
 ## 下载和文档
 
-- [下载已发布设备包](https://github.com/irwinwu/JoviWinCE/releases)：选择对应版本的 JoviWinCE 设备 ZIP，完整解压到可写的 SD 卡或 U 盘。0.7.2为本分支开发版本。
+- [下载设备包](https://github.com/irwinwu/JoviWinCE/releases)：选择 JoviWinCE-0.7.2-wince-arm.zip，完整解压到可写的 SD 卡或 U 盘。
 - [详细使用说明](docs/使用说明.md)：联网、连接、显示设置、日志及排查步骤。
 - [构建说明](docs/构建说明.md)：开发者编译和生成设备包的方法。
 - [验证范围](docs/验证范围.md)：已测行为与尚未验证的限制。
@@ -41,11 +43,15 @@ GitHub 的“Download ZIP”是源代码包，需要编译后才能运行。首�
 
 ## 快速开始
 
-1. 打开手机热点。首次配置时先用 365car 保存并连接该热点；后续可直接运行 JoviWinCE 并点击“连接”。
-2. 手机打开 CarMode，选择车机浏览器输出并开启服务，按手机提示正常确认。先在手机检查画面与触控。
-3. 车机运行 JoviWinCE.exe，核对地址栏。首次默认是 `10.244.244.149:8787`；只输入 IP 也会自动使用 8787。
-4. 点击“连接”，需要时再点“开始投屏”。同一会话不要同时连接其他浏览器或接收端。
-5. 接入 CarMode 并成功收到首帧后，自动全屏并铺满，无需再点击“铺满”和“全屏”。等待手机确认或连接失败时保留操作栏。
+1. 让车机连上手机蓝牙，车机音源选蓝牙
+2. 手机打开 CarMode，选择车机浏览器模式输出并开启服务，按手机提示正常确认。先在手机检查画面与触控，先把Joviincar的界面在carmode的APP上出现。<img width="2430" height="1800" alt="IMG_20261223_124200" src="https://github.com/user-attachments/assets/2e1db47c-2682-4f61-ba11-91e309a2bb6b" />
+
+3. 手机开热点。首次配置时先用 365car 保存并连接该热点；后续车机运行 JoviWinCE.exe，核对地址栏。默认是 `10.244.244.149:8787`，也可输入 CarMode 当前显示的地址，例如 192.168.43.1:8787；只输入 IP 也会自动使用 8787。<img width="4080" height="3072" alt="IMG_20261219_183406" src="https://github.com/user-attachments/assets/e04a7f20-522f-4aca-ad49-88830923c041" />
+
+4. 车机屏幕点击“连接”，同一会话不要同时连接其他浏览器或接收端。<img width="4080" height="3072" alt="IMG_20261219_202631(1)" src="https://github.com/user-attachments/assets/46c38a0a-448e-408e-8708-37879d4b97f8" />
+
+5. 接入 CarMode 并成功收到首帧后，自动全屏并铺满，无需再点击“铺满”和“全屏”。等待手机确认或连接失败时保留操作栏；返回操作栏后仍可切换“等比/铺满”或手动全屏，预览始终等比显示。<img width="4080" height="3072" alt="IMG_20261220_094932" src="https://github.com/user-attachments/assets/acad09b1-9687-4b3c-b65f-f90cf4f79ac1" />
+
 6. 全屏时轻点最右下角的小灰色“┘”角标返回操作栏。结束时点击“断开”或“退出”。
 
 当前已测车机推荐 **CarMode 自身的兼容 1280×720**。保持 Jovi 在已知触控正常的状态；曾观察到通过 Jovi 自身改分辨率后触控偏移，具体来源尚未确认。
