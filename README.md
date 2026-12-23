@@ -1,4 +1,4 @@
-<img width="4096" height="3072" alt="IMG_20261223_172637" src="https://github.com/user-attachments/assets/ac917d70-3ec5-455a-abba-fc87e6f638ed" /># JoviWinCE
+# JoviWinCE
 
 让兼容的 **ARM Windows CE 6.0 且拥有wifi连接功能的车机**通过手机热点接收 Careasy 无线模式输出的画面，并支持单指点击与拖动。
 <img width="4096" height="3072" alt="IMG_20261223_172637" src="https://github.com/user-attachments/assets/4ea7a302-0413-4201-94d1-c23ff3eab932" />
